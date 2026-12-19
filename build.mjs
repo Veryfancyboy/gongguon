@@ -1,0 +1,55 @@
+import {readFile,writeFile,copyFile,mkdir,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {parseMarketData} from './feed.mjs';
+import {createSync} from './refresh.mjs';
+import assert from 'node:assert/strict';
+// Only these assets are deployed. No server code, source notes, admin documents or browser storage.
+const base=existsSync('./public/index.html')?'./public/':'./';
+const C=(await import(base+'core.js')).default;
+const files=['index.html','app.css','app.js','core.js','art.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const output='./site/';
+const read=name=>readFile(base+name,'utf8');
+const raw=parseMarketData(await read('data.js'));
+const skip=JSON.parse(await readFile('./skip.json','utf8'));
+const allowed=new Set([...raw.people,...raw.notices].map(p=>p.ig));
+assert.equal(raw.people.length,85);assert.equal(raw.notices.length,23);assert.equal(allowed.size,108);
+assert.equal(new Set(skip).size,23);assert.ok(skip.every(id=>/^\d+$/.test(id)));
+for(const p of [...raw.people,...raw.notices]){
+ assert.ok(C.validIg(p.ig)&&C.urlChecked(p.url,p.ig));assert.equal(new URL(p.url).search,'');
+ if(p.post)assert.ok(C.urlChecked(p.post,p.ig));if(p.events)assert.ok(p.events.every(e=>C.validEvent(e)&&!skip.includes(e.id)));
+ assert.ok(!Object.keys(p).some(k=>['evidence','email','phone','token','permission'].includes(k)));
+}
+const safe=(events)=>Array.isArray(events)&&events.length<=500&&events.every(e=>C.validEvent(e)&&!skip.includes(String(e.id)))&&new Set(events.map(e=>e.id)).size===events.length;
+const initial=()=>({checkedAt:raw.asOf,results:raw.people.map(p=>({ig:p.ig,checkedAt:p.checked||raw.asOf,ok:true,events:p.events}))});
+let baseline=initial();
+const repo=process.env.GITHUB_REPOSITORY||'';
+const context=/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(repo);
+const host=context?'https://'+repo.split('/')[0].toLowerCase()+'.github.io/'+repo.split('/')[1]+'/':'';
+const validStamp=t=>Number.isFinite(Date.parse(t))&&Date.parse(t)<=Date.now()+300000;
+if(host&&!process.argv.includes('--offline')){
+ try{const res=await fetch(host+'list.json',{redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(res.ok){const old=await res.json();if(validStamp(old.checkedAt)&&Date.parse(old.checkedAt)>Date.parse(raw.asOf)&&Array.isArray(old.results)&&old.results.length===raw.people.length&&raw.people.every(p=>old.results.some(r=>r.ig===p.ig&&validStamp(r.checkedAt)&&safe(r.events))))baseline=old}}
+ catch{console.warn('No previous published calendar. Using the packaged dataset.')}
+}
+let data=baseline;
+if(!process.argv.includes('--offline')){
+ const sync=createSync({...raw,excluded:raw.people.flatMap(p=>skip.map(id=>p.ig+':'+id))});
+ const changed=await sync();
+ const next=raw.people.map(p=>{const stored=baseline.results.find(r=>r.ig===p.ig),fresh=changed.results.find(r=>r.ig===p.ig);if(!fresh?.ok||!safe(fresh.events))return {...stored,ok:false};
+ const recent=fresh.events.filter(e=>Date.parse(e.end)>Date.parse(raw.asOf)-86400000);return {ig:p.ig,checkedAt:changed.checkedAt,ok:true,events:recent.map(({id,title,start,end,category,photo})=>({id,title,start,end,category,...(photo?{photo}:{})}))}});
+ const successes=next.filter(r=>r.ok).length;console.log('Source results:',successes,'of',next.length);
+ const oldCount=baseline.results.flatMap(r=>r.events).length,newCount=next.flatMap(r=>r.events).length;
+ if(successes>=Math.ceil(raw.people.length*.7)&&newCount>=Math.min(30,oldCount*.25))data={checkedAt:changed.checkedAt,results:next};else if(process.env.GITHUB_EVENT_NAME==='schedule')throw Error('Too many failed calendars. Keeping last published site.');else console.warn('Source check incomplete. Publishing last verified data without changing its timestamp.');
+}
+assert.ok(data.results.every(r=>allowed.has(r.ig)&&safe(r.events)));assert.equal(data.results.length,raw.people.length);
+await rm(output,{recursive:true,force:true});await mkdir(output,{recursive:true});
+for(const fname of files)await copyFile(base+fname,output+fname);
+const hash=createHash('sha256');for(const fname of files)hash.update(await readFile(output+fname));
+let html=await read('index.html');if(context){html=html.replace('</head>','<meta name="help-link" content="https://github.com/'+repo+'/issues/new"><meta property="og:url" content="'+host+'"><meta property="og:image" content="'+host+'icon-512.png"></head>')}
+await writeFile(output+'index.html',html);
+const version=hash.update(html).digest('hex').slice(0,12);
+const worker=(await read('sw.js')).replace(/rev=prefix\+'[^']+'/g,()=>"rev=prefix+'"+version+"'");
+assert.ok(worker.includes(version));await writeFile(output+'sw.js',worker);
+await writeFile(output+'list.json',JSON.stringify(data));
+console.log('Ready',version,'people',data.results.length,'events',data.results.flatMap(r=>r.events).length,'as-of',data.checkedAt);

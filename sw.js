@@ -1,13 +1,16 @@
 'use strict';
-const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261219.5',core=["index.html","app.css","app.js","core.js","art.js","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
+const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261220.1',core=["index.html","app.css","app.js","core.js","art.js","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
 const url=f=>new URL(f,self.registration.scope).href;
 const assets=new Set(core.map(url));
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{const c=await caches.open(rev);await c.addAll(core.map(f=>new Request(url(f),{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',ev=>ev.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==rev)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('fetch',ev=>{const r=ev.request;if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return;
-const u=new URL(r.url);if(u.search||u.hash)return;
+const u=new URL(r.url);u.hash='';
+// Navigation fragments select the screen in app.js; only the document needs to be cached.
+if(r.mode==='navigate'&&(u.pathname===new URL(self.registration.scope).pathname||u.pathname===new URL(url('index.html')).pathname))u.search='';
+if(u.search)return;
 if(r.url===url('list.json'))return;
-const key=r.url===self.registration.scope?url('index.html'):r.url;
+const key=u.href===self.registration.scope?url('index.html'):u.href;
 if(!assets.has(key))return;
 ev.respondWith((async()=>{const c=await caches.open(rev);const stored=await c.match(key);return stored||fetch(r)})());
 });

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Only these assets are deployed. No server code, source notes, admin documents or browser storage.
 const base=existsSync('./public/index.html')?'./public/':'./';
 const C=(await import(base+'core.js')).default;
-const files=['index.html','app.css','app.js','core.js','art.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const files=['index.html','app.css','app.js','core.js','art.js','book.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
 const output='./site/';
 const read=name=>readFile(base+name,'utf8');
 const raw=parseMarketData(await read('data.js'));
@@ -20,6 +20,23 @@ for(const p of [...raw.people,...raw.notices]){
  if(p.post)assert.ok(C.urlChecked(p.post,p.ig));if(p.events)assert.ok(p.events.every(e=>C.validEvent(e)&&!skip.includes(e.id)));
  assert.ok(!Object.keys(p).some(k=>['evidence','email','phone','token','permission'].includes(k)));
 }
+
+// Product records are curated separately from schedules. New events never inherit a source by name alone.
+const book=JSON.parse((await read('book.js')).replace(/^window\.PRODUCT_BOOK\s*=\s*/, '').replace(/;?\s*$/,''));
+const thumbs=JSON.parse((await read('thumbs.js')).replace(/^window\.THUMBS\s*=\s*/, '').replace(/;?\s*$/,''));
+const approvedLink=v=>{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.hostname.includes('.')};
+for(const [id,r] of Object.entries(book.records)){
+ const [ig,eventId]=id.split(':');assert.ok(allowed.has(ig)&&/^\d+$/.test(eventId)&&r.title&&r.variants.length&&Number.isFinite(Date.parse(r.date)));
+ for(const v of r.variants){assert.ok(v.name&&v.size&&Array.isArray(v.reviews));if(v.picture)assert.ok(/^data:image\/(webp|jpeg|png);base64,/.test(thumbs[v.picture]||''));
+ if(v.productUrl)assert.ok(approvedLink(v.productUrl));if(v.compare)assert.ok(v.compare.title&&v.compare.note&&approvedLink(v.compare.url));
+ if(v.ing){assert.ok(v.ing.text&&v.ing.highlights.every(tag=>v.ing.text.includes(tag))&&approvedLink(v.ing.url));}
+ if(v.via)assert.ok(approvedLink(v.via));if(v.specLink)assert.ok(approvedLink(v.specLink));
+ for(const src of v.reviews){assert.ok(src.name&&approvedLink(src.url));assert.ok(['외부','공식몰','매체','판매처'].includes(src.kind));if(src.score!==null)assert.ok(Number.isFinite(src.score)&&src.score>0&&src.score<=5&&Number.isInteger(src.n)&&src.n>0)}
+ }
+}
+for(const [id,p] of Object.entries(book.photos))assert.ok(allowed.has(p.ig)&&/^\d+$/.test(id)&&p.title&&thumbs[p.key]);
+console.log('Product records:',Object.keys(book.records).length,'extra event pictures:',Object.keys(book.photos).length);
+
 const safe=(events)=>Array.isArray(events)&&events.length<=500&&events.every(e=>C.validEvent(e)&&!skip.includes(String(e.id)))&&new Set(events.map(e=>e.id)).size===events.length;
 const initial=()=>({checkedAt:raw.asOf,results:raw.people.map(p=>({ig:p.ig,checkedAt:p.checked||raw.asOf,ok:true,events:p.events}))});
 let baseline=initial();

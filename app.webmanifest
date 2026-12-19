@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "공구온 | 나의 공구 캘린더",
+  "name": "공구온 | 제품과 공구 캘린더",
   "short_name": "공구온",
   "lang": "ko-KR",
-  "description": "진행자별 공개 일정을 검색하고 관심 있는 공구를 내 기기에 저장하세요.",
+  "description": "제품별 성분, 외부 평가와 일정을 확인하고 내 기기에 저장하세요.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

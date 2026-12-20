@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Only these assets are deployed. No server code, source notes, admin documents or browser storage.
 const base=existsSync('./public/index.html')?'./public/':'./';
 const C=(await import(base+'core.js')).default;
-const files=['index.html','app.css','app.js','core.js','art.js','book.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
 const output='./site/';
 const read=name=>readFile(base+name,'utf8');
 const raw=parseMarketData(await read('data.js'));
@@ -36,6 +36,24 @@ for(const [id,r] of Object.entries(book.records)){
 }
 for(const [id,p] of Object.entries(book.photos))assert.ok(allowed.has(p.ig)&&/^\d+$/.test(id)&&p.title&&thumbs[p.key]);
 console.log('Product records:',Object.keys(book.records).length,'extra event pictures:',Object.keys(book.photos).length);
+
+const Offers=(await import(base+'offers.js')).default;
+
+// Do not infer a price from similar products or schedules.
+for (const [picture,p] of Object.entries(Offers.catalog)){
+ const r=book.records[p.key],v=r?.variants.find(x=>x.picture===picture),[ig,id]=p.key.split(':');
+ assert.ok(r&&v&&!v.ref&&p.title===r.title&&p.start.slice(0,10)===r.day&&p.product===v.name&&p.unit===v.size&&p.retailer);
+ assert.ok(C.validTime(p.start)&&C.validTime(p.end)&&C.validTime(p.checked)&&Date.parse(p.start)<=Date.parse(p.checked)&&Date.parse(p.checked)<Date.parse(p.end));
+ assert.ok(!p.saleTime||(C.validTime(p.saleTime)&&Date.parse(p.saleTime)>=Date.parse(p.start)&&Date.parse(p.saleTime)<=Date.parse(p.checked)));
+ const match={ig,id,title:r.title,start:p.start,end:p.end};
+ assert.equal(Offers.lookup(match,v,Date.parse(p.checked)),p);assert.equal(Offers.lookup(match,v,Date.parse(p.end)),null);
+ assert.equal(Offers.lookup({...match,manual:true},v,Date.parse(p.checked)),null);
+ for(const url of [p.source,p.regular,p.help,...(p.proof||[]),...Object.values(p.perLink||{})].filter(Boolean))assert.ok(approvedLink(url));
+ assert.ok(approvedLink(p.source)&&p.lines?.length&&new Set(p.lines.map(a=>a[0])).size===p.lines.length);
+ p.lines.forEach((row,i)=>{const [q,a,s]=row;assert.ok([3,5].includes(row.length)&&Number.isSafeInteger(q)&&q>0&&Number.isSafeInteger(a)&&a>0&&Number.isSafeInteger(s)&&s>=0);
+ const val=Offers.breakdown(p,i);assert.ok(row.length===3?!val.ref:val.ref&&approvedLink(val.url)&&!p.unconfirmed)})
+}
+console.log('Verified products:',Object.keys(Offers.catalog).length,'offers:',Object.values(Offers.catalog).reduce((n,p)=>n+p.lines.length,0));
 
 const safe=(events)=>Array.isArray(events)&&events.length<=500&&events.every(e=>C.validEvent(e)&&!skip.includes(String(e.id)))&&new Set(events.map(e=>e.id)).size===events.length;
 const initial=()=>({checkedAt:raw.asOf,results:raw.people.map(p=>({ig:p.ig,checkedAt:p.checked||raw.asOf,ok:true,events:p.events}))});

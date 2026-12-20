@@ -91,3 +91,103 @@ html{scrollbar-gutter:stable}header{padding-top:env(safe-area-inset-top,0px)}.to
 .productSheet .prHeading .prPin{right:0;top:0}.productSheet .prHeading>div{min-width:0;overflow-wrap:anywhere}
 
 .productSheet .prHeading{padding-right:34px}.prModelBlock .prSize{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.prModelBlock .prSize .prSource{margin-left:auto}.prCompare{border-radius:12px;background:#f5efe3;padding:14px;margin:14px 0;font-size:14px}.prCompare>b{color:#794420}.prCompare .prSource{margin-top:7px}.prFacts .prCompare p{margin-top:4px;font-size:13.5px}.prModelBlock .prQuick{margin-bottom:10px}.prModelBlock .prRef{display:inline-flex;max-width:100%;line-height:1.6;white-space:normal}.prCard .prModel{overflow-wrap:anywhere}.prCard .prOpen .prIntro{width:100%}.prCard .prOpen .prIntro strong{padding:0 2px 0 0}.prHeading h2,.prIntro strong{text-wrap:balance}.prLine{flex-wrap:wrap;gap:3px 9px}.prLine>span{flex:1 1 135px}.prScore svg,.prReview .prScore>svg{flex:none}.prCard .prRating{row-gap:1px}.prTags span{font-size:13px}.prSize>.prSource{font-weight:640}.prQuick .prJump{min-height:38px}.prReview{min-height:52px}.prCard .prLine>span{word-break:normal;line-height:1.6}.prIntro .prRating small{font-size:12px}
+
+
+/* Photography: fixed aspect ratios, unmasked products and a separate detail reader. */
+.prCard.illustrated{padding:0;--edge:16px;border-radius:20px;background:#fffdf8;box-shadow:none;overflow:hidden;align-self:stretch}
+.prGrid .illustrated .prOpen{display:flex;flex-direction:column;align-items:stretch;gap:0;flex:0 0 auto;margin:0;width:100%;text-align:left;min-height:0}
+.illustrated .prVisual{display:block;width:100%;aspect-ratio:1;border-radius:0;overflow:hidden;background:#f3efe7;position:relative}
+.illustrated .prVisual .prPhoto,.prHead .prHeading.withPhoto .prPhoto,#pictureFrame .prPhoto{width:100%;height:100%;aspect-ratio:1;border:0;display:block;object-fit:contain;border-radius:0;background:#fff;image-rendering:auto}
+.illustrated .prVisual::after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#2419000a}
+.illustrated .prOpen .prIntro{width:100%;padding:14px var(--edge) 13px;gap:6px;min-width:0;display:flex;position:relative;align-self:stretch}
+.prGrid .illustrated .prIntro .prMeta{display:flex;gap:7px;padding:0 27px 0 0;min-height:25px;max-width:100%}
+.prGrid .illustrated .prMeta small{display:inline;font-size:11.5px;line-height:1.35;color:#75664f}
+.prGrid .illustrated .prOpen .prIntro strong{font-size:19px;letter-spacing:-.045em;line-height:1.32;overflow-wrap:anywhere;text-align:left;text-wrap:pretty;word-break:keep-all;padding:0}
+.prGrid .illustrated .prDate,.prGrid .illustrated .prModel{font-size:12.5px;line-height:1.4}
+.prGrid .illustrated .prPin{position:absolute;top:auto;bottom:auto;right:7px;inset-block-start:calc(var(--pictureH,0px) + 7px);width:37px;height:37px}
+.prGrid .illustrated{container-type:inline-size}
+.prGrid .illustrated .prPin{inset-block-start:calc(100cqi + 7px);background:none;color:#796951}
+.prGrid .illustrated .prPin.set{color:#a44729;background:#fff1dc}
+.prGrid .illustrated .prLine{margin:auto var(--edge) 12px;gap:2px 7px;padding:9px 10px;display:flex;flex-wrap:wrap;background:#f2f4ec;border-radius:9px;line-height:1.45}
+.prGrid .illustrated .prLine b{color:#345648}
+.prGrid .illustrated .prBottom{margin:auto var(--edge) 0;min-height:49px;gap:4px}
+.prGrid .illustrated .prLine+.prBottom{margin-top:0}
+.prGrid .prCard.noPhoto{justify-content:center;padding:16px 15px 0;align-self:start}
+.prGrid .noPhoto .prOpen{grid-template-columns:62px minmax(0,1fr);gap:12px}
+.prGrid .noPhoto .prNoImage{gap:3px}
+.prGrid .noPhoto .prNoImage svg{width:23px;height:23px}
+.prGrid .noPhoto .prNoImage small{font-size:11px}
+.prGrid .noPhoto .prIntro strong{font-size:16px}
+.prOpen:focus-visible{outline-offset:-4px;outline:3px solid #315444}
+.prCard .prOwner .avatar{width:26px;height:26px}
+.productSheet .prHead{padding-top:10px}
+#sheet .prHead .prHeading.withPhoto{display:grid;grid-template-columns:minmax(0,1fr) 38px;gap:15px 7px;align-items:start;padding:0}
+.prHeading.withPhoto .prEnlarge{display:block;grid-column:1/-1;position:relative;justify-self:center;align-self:start;width:min(100%,34dvh,340px);aspect-ratio:1;overflow:hidden;border-radius:17px;padding:0;background:#fff;cursor:zoom-in;box-shadow:0 0 0 1px #3e301214}
+.prEnlarge .expandMark{position:absolute;bottom:9px;right:9px;color:#2b231c;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:#fffef4ef;box-shadow:0 1px 6px #160c0722}
+.productSheet .prHeading.withPhoto .prPin{position:static;align-self:start;width:38px;height:38px;margin-top:0}
+.prHeading.withPhoto h2{margin:6px 0 4px;line-height:1.3;text-wrap:pretty}
+.prHead .sampleHint{font-size:12px;color:#786951;margin:8px 0 0;line-height:1.5}
+#pictureBox{background:#191813;color:#fff;max-height:none;height:100dvh;width:100%;max-width:100%;margin:0;inset:0;border-radius:0;overflow:hidden;padding:0;overscroll-behavior:contain}
+#pictureBox[open]{display:flex;flex-direction:column}
+#pictureBox::backdrop{background:#191813}
+.photoTop{display:flex;align-items:center;justify-content:space-between;padding:calc(7px + env(safe-area-inset-top,0px)) 14px 7px 20px;gap:12px}
+.photoTop strong{font-weight:630;font-size:16px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.photoTop button{background:#393832;color:#fff;font-size:29px;line-height:1;width:42px;height:42px;flex:none;display:grid;place-items:center}
+#pictureFrame{flex:1;display:grid;overflow:auto;place-items:center;min-height:0;margin:0 auto env(safe-area-inset-bottom,0px);width:100%;overscroll-behavior:contain}
+#pictureFrame button{display:block;padding:0;cursor:zoom-in;aspect-ratio:1;width:min(100vw,calc(100dvh - 104px),960px);max-width:100%;touch-action:manipulation}
+#pictureFrame.zoomed{display:block}
+#pictureFrame.zoomed button{cursor:zoom-out;margin:auto;width:max(162vw,125dvh);max-width:1480px}
+@media(min-width:1100px){.prGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+@media(min-width:1480px){.prGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+@media(max-width:920px){.prGrid .illustrated .prOpen .prIntro strong{font-size:17.5px}.prCard.illustrated{--edge:13px}.prGrid .illustrated .prLine{font-size:12px}}
+@media(max-width:735px){
+#main[data-look=goods]{display:block;padding:0 15px;min-height:0}
+#main[data-look=goods] .categoryRail{margin:0 -15px 12px;background:none;border-bottom:1px solid #e9dfc9}
+#main[data-look=goods] .categoryRail:before,#main[data-look=goods] .categoryRail:after,#main[data-look=goods] .chips button.selected:before{display:none}
+#main[data-look=goods] .chips{position:relative;inset:auto;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;max-height:none;padding:8px 15px;margin:0;scrollbar-width:none}
+#main[data-look=goods] .chips button{min-height:32px;height:32px;width:auto;border-radius:30px;padding:0 10px;gap:4px;display:flex;flex-direction:row;align-items:center;font-size:13px}
+#main[data-look=goods] .chips button span{writing-mode:horizontal-tb;letter-spacing:-.025em;font-size:13px;line-height:1;white-space:nowrap}
+#main[data-look=goods] .chips button.selected{background:#282319;color:#fff}
+#main[data-look=goods] .chips button .svg{display:none}
+#main[data-look=goods] #lens{margin:0 0 13px}
+#main[data-look=goods] .prTitle{margin-bottom:6px}
+#main[data-look=goods] .prTitle p{margin:4px 0 0}
+#main[data-look=goods] #infoChips:not([hidden]){margin:5px 0 0;gap:5px;display:flex;flex-wrap:wrap}
+#main[data-look=goods] #infoChips button{padding:5px 10px;min-height:31px;letter-spacing:-.025em}
+#main[data-look=goods] .controls{margin:0 0 14px}
+.prGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px}
+.prGrid .noPhoto{grid-column:1/-1}
+.prCard.illustrated{--edge:11px;border-radius:15px}
+.prGrid .illustrated .prOpen .prIntro{gap:5px;padding-top:10px;padding-bottom:10px}
+.prGrid .illustrated .prPin{inset-block-start:calc(100cqi + 4px);right:2px;width:34px;height:34px}
+.prGrid .illustrated .prOpen .prIntro strong{font-size:16px;line-height:1.32;letter-spacing:-.04em;text-wrap:pretty}
+.prGrid .illustrated .prMeta small{font-size:11px}
+.prGrid .illustrated .prIntro .prMeta{gap:5px;min-height:22px;padding-right:22px}
+.prGrid .illustrated .prIntro .badge{font-size:11px;padding:3px 6px}
+.prGrid .illustrated .prDate,.prGrid .illustrated .prModel{font-size:11.5px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.prGrid .illustrated .prRating{gap:2px 4px;flex-wrap:wrap}
+.prGrid .illustrated .prRating small{font-size:11.5px;max-width:100%;overflow-wrap:anywhere}
+.prGrid .illustrated .prLine{display:block;padding:7px 8px;margin-bottom:7px;font-size:11.5px;line-height:1.47}
+.prGrid .illustrated .prLine b{display:block;font-size:11px;line-height:1.45;margin:0 0 2px}
+.prGrid .illustrated .prLine span{display:block;overflow-wrap:anywhere;word-break:normal}
+.prGrid .illustrated .prBottom{min-height:42px;gap:2px}
+.prGrid .illustrated .prBottom .prOwner{font-size:12px;gap:5px;min-width:0;max-width:calc(100% - 26px)}
+.prGrid .illustrated .prOwner .avatar{width:22px;height:22px}
+.prGrid .illustrated .prDetail{font-size:0;gap:0;width:26px;min-height:36px;justify-content:flex-end}
+.prGrid .illustrated .prDetail svg{width:17px;height:17px}
+.prHeading.withPhoto .prEnlarge{width:min(100%,32dvh,302px)}
+#sheet .prHead .prHeading.withPhoto{gap:13px 4px}
+}
+@media(max-width:370px){#main[data-look=goods]{padding:0 10px}#main[data-look=goods] .categoryRail{margin:0 -10px 9px}#main[data-look=goods] .chips{padding:7px 10px}#main[data-look=goods] #infoChips button{padding:4px 7px;font-size:11.5px}#main[data-look=goods] #infoChips b{font-size:10.5px}.prGrid{gap:12px 8px}.prGrid .illustrated .prOpen .prIntro strong{font-size:15px}.prGrid .illustrated .prMeta small{font-size:10.5px}.prCard.illustrated{--edge:9px}.prGrid .illustrated .prDate{font-size:11px}.prGrid .illustrated .prRating small{font-size:11px}.prGrid .illustrated .prIntro .prMeta{gap:3px;max-width:100%}}
+
+/* Keep original-size marks legible, rather than stretching low-resolution avatars. */
+.fan .talent .cutout .avatar.smallSource{max-width:min(100%,145px);max-height:145px}
+.profileCover:has(.avatar.smallSource) .portraitDial{max-width:161px}
+.profileCover .portraitSun .avatar.smallSource{max-width:145px;max-height:145px}
+.prGrid .illustrated .prLine span{text-wrap:pretty;word-break:keep-all}
+.prGrid .illustrated .prRating small{word-break:keep-all}
+#pictureBox:not([open]){display:none}
+#pictureFrame .prPhoto{max-width:100%;max-height:100%}
+#pictureFrame:not(.zoomed) button{max-width:100%;max-height:100%}
+@media(min-width:736px) and (max-width:880px){.prGrid .illustrated .prBottom{flex-wrap:wrap;align-content:center;padding:2px 0}.prGrid .illustrated .prOwner{flex:1 1 auto}}
+@media(max-width:735px){.prGrid .illustrated .prMeta small{font-size:11px}.prGrid .illustrated .prIntro .prMeta{padding-right:23px}.prGrid .illustrated .prLine span{text-wrap:pretty;word-break:keep-all}.prGrid .illustrated .prIntro .prRating small{font-size:11px;word-break:normal}}

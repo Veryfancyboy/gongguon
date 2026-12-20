@@ -62,6 +62,21 @@ if(!process.argv.includes('--offline')){
 assert.ok(data.results.every(r=>allowed.has(r.ig)&&safe(r.events)));assert.equal(data.results.length,raw.people.length);
 await rm(output,{recursive:true,force:true});await mkdir(output,{recursive:true});
 for(const fname of files)await copyFile(base+fname,output+fname);
+// Keep the offline set small. Full-size photographs are separate, immutable and fetched on demand.
+const photoPack=JSON.parse(await read('photos.json')), photoIndex={};
+for (const [id,images] of Object.entries(photoPack)) {
+ assert.ok(/^[a-z0-9_]+$/i.test(id)&&Object.hasOwn(thumbs,id)&&Array.isArray(images)&&images.length>=1&&images.length<=2);
+ photoIndex[id]=[];
+ for(const encoded of images){
+  const b=Buffer.from(encoded,'base64');assert.ok(b.length>100&&b.length<1600000&&b.toString('base64')===encoded&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP');
+  const f='photo-'+createHash('sha256').update(b).digest('hex').slice(0,20)+'.webp';
+  await writeFile(output+f,b);photoIndex[id].push(f);
+ }
+}
+for(const v of Object.values(book.photos))assert.match(v.day,/^\d{4}-\d{2}-\d{2}$/);
+for(const r of Object.values(book.records)){assert.match(r.day,/^\d{4}-\d{2}-\d{2}$/);for(const v of r.variants)assert.ok(photoIndex[v.picture])}
+await writeFile(output+'thumbs.js',(await read('thumbs.js'))+'\nwindow.PHOTO_SET = '+JSON.stringify(photoIndex)+';\n');
+console.log('Individual photo files:',new Set(Object.values(photoIndex).flat()).size);
 const hash=createHash('sha256');for(const fname of files)hash.update(await readFile(output+fname));
 let html=await read('index.html');if(context){html=html.replace('</head>','<meta name="help-link" content="https://github.com/'+repo+'/issues/new"><meta property="og:url" content="'+host+'"><meta property="og:image" content="'+host+'icon-512.png"></head>')}
 await writeFile(output+'index.html',html);

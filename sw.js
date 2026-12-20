@@ -1,5 +1,5 @@
 'use strict';
-const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261220.2',core=["index.html","app.css","app.js","core.js","art.js","book.js","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
+const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261220.3',core=["index.html","app.css","app.js","core.js","art.js","book.js","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
 const url=f=>new URL(f,self.registration.scope).href;
 const assets=new Set(core.map(url));
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{const c=await caches.open(rev);await c.addAll(core.map(f=>new Request(url(f),{cache:'reload'})));await self.skipWaiting()})()));
@@ -11,6 +11,11 @@ if(r.mode==='navigate'&&(u.pathname===new URL(self.registration.scope).pathname|
 if(u.search)return;
 if(r.url===url('list.json'))return;
 const key=u.href===self.registration.scope?url('index.html'):u.href;
+if(/^photo-[a-f0-9]{20}\.webp$/.test(key.slice(self.registration.scope.length))){
+ ev.respondWith((async()=>{const c=await caches.open(rev);const hit=await c.match(key);if(hit)return hit;
+   const res=await fetch(r);if(res.ok&&res.headers.get('content-type')?.includes('image/webp')){try{await c.put(key,res.clone())}catch{}}return res;
+ })());return;
+}
 if(!assets.has(key))return;
 ev.respondWith((async()=>{const c=await caches.open(rev);const stored=await c.match(key);return stored||fetch(r)})());
 });

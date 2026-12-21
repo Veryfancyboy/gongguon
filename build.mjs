@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Only these assets are deployed. No server code, source notes, admin documents or browser storage.
 const base=existsSync('./public/index.html')?'./public/':'./';
 const C=(await import(base+'core.js')).default;
-const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','journal.js','road.webp','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','journal.js','metrics.js','road.webp','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
 const output='./site/';
 const read=name=>readFile(base+name,'utf8');
 const raw=parseMarketData(await read('data.js'));
@@ -76,6 +76,32 @@ for (const [picture,p] of Object.entries(Offers.catalog)){
  const val=Offers.breakdown(p,i);assert.ok(row.length===3?!val.ref:val.ref&&approvedLink(val.url)&&!p.unconfirmed)})
 }
 console.log('Verified products:',Object.keys(Offers.catalog).length,'offers:',Object.values(Offers.catalog).reduce((n,p)=>n+p.lines.length,0));
+
+// Verify all supported categories and every exact sale/option pairing, even after expiry.
+const M=(await import(base+'metrics.js')).default;
+assert.deepEqual(Object.keys(M.guide),C.cats);
+for(const [title,url] of Object.values(M.refs))assert.ok(title&&approvedLink(url));
+for(const g of Object.values(M.guide))assert.ok(g.main&&g.compare&&g.limit&&g.refs.length&&g.refs.every(k=>M.refs[k]));
+for(const [key,p] of Object.entries(M.files)){
+ assert.equal(key,p.key+'/'+(p.picture||'-'));assert.ok(M.valid(p)&&allowed.has(p.ig),key);
+ const e={ig:p.ig,id:p.id,start:p.start,end:p.end,listedEnd:p.listedEnd,category:p.category,title:p.title};
+ const v=book.records[p.key]?.variants.find(x=>x.picture===p.picture);
+ if(p.picture)assert.ok(v&&!v.ref);else assert.ok(!book.records[p.key]);
+ const t=Date.parse(p.checked),end=M.expiry(p);
+ assert.equal(M.lookup(e,v,t),p);assert.equal(M.lookup(e,v,end-1),p);assert.equal(M.lookup(e,v,t-1),null);assert.equal(M.lookup(e,v,end),null);assert.ok(M.changes(t-1,t)&&M.changes(end-1,end));
+ assert.equal(M.lookup(e,v,NaN),null);
+ for(const change of [{manual:true},{ig:'different'},{id:'999999999'},{title:p.title+'2'},{category:'other'},{start:p.end},{end:p.start},{listedEnd:p.start}])assert.equal(M.lookup({...e,...change},v,t),null);
+ for(const change of [{ref:true},{picture:'wrong'},{name:'other'},{size:'other'},{productUrl:'https://example.org'}])assert.equal(M.lookup(e,{...v,...change},t),null);
+ assert.ok(M.method(e,v,p).focus&&M.method(e,v,p).refs.length);
+ assert.ok(!M.valid({...p,sources:[]})&&!M.valid({...p,sources:[['source','http://example.com']]}));
+ if(p.review==='cleared')assert.ok(M.distinction(p,t));else assert.equal(M.distinction(p,t),null);
+ assert.equal(M.distinction({...p,type:'brand',review:'cleared'},t),null);
+ assert.equal(M.distinction({...p,type:'independent',review:'cleared',test:{}},t),null);
+ assert.equal(M.distinction(p,end),null);
+}
+for(const [pic,p] of Object.entries(Offers.catalog))if(p.pick){const o=M.files[p.key+'/'+pic];assert.ok(o&&o.unit===p.unit&&o.product===p.product,'Missing exact product evidence review: '+pic)}
+assert.ok((await read('sw.js')).includes('"metrics.js"')&&(await read('index.html')).includes('src="metrics.js"'));
+console.log('Category methods:',Object.keys(M.guide).length,'verified scopes:',Object.keys(M.files).length,'comparative awards:',Object.values(M.files).filter(p=>M.distinction(p,Date.parse(p.checked))).length);
 
 const safe=(events)=>Array.isArray(events)&&events.length<=500&&events.every(e=>C.validEvent(e)&&!skip.includes(String(e.id)))&&new Set(events.map(e=>e.id)).size===events.length;
 const initial=()=>({checkedAt:raw.asOf,results:raw.people.map(p=>({ig:p.ig,checkedAt:p.checked||raw.asOf,ok:true,events:p.events}))});

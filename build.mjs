@@ -123,6 +123,7 @@ for(const [key,p] of Object.entries(Desk.reviews)){
 }
 for(const [key,p] of Object.entries(Desk.tips)){
  assert.equal(key,p.ig+':'+p.id);assert.ok(allowed.has(p.ig)&&Desk.prose(p));assert.ok(!Desk.reviews[key+'/-']);
+ if(p.noticeSource) {assert.ok(approvedLink(p.noticeSource));assert.ok(Date.parse(p.start)<=Date.parse(p.noticeChecked)&&Date.parse(p.noticeChecked)<Date.parse(p.end));}
  const t=Date.parse(p.start);assert.equal(Desk.tip(p,null,t),p);assert.equal(Desk.tip(p,null,Date.parse(p.end)),null);assert.equal(Desk.tip({...p,title:'different'},null,t),null);assert.equal(Desk.tip(p,{picture:'other'},t),null);
 }
 console.log('Editorial decisions',Object.keys(Desk.reviews).length,'individual buying checks',Object.keys(Desk.tips).length);

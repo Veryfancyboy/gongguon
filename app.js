@@ -69,7 +69,7 @@ function dirResults(){
   if(!rs.length){if(p.events&&!cat&&state!=='open'&&(!terms||key(p.ig+p.name).includes(terms)))display.push(`<article class="dirItem"><div class="dirTop">${avatar(p)}<div class="who"><strong>${esc(p.name)}</strong>${external(official(p.ig),'@'+p.ig,'handle')}</div>${followTag(p,true)}</div><div class="dirDesc">표시할 일정이 없어요.</div>${external(p.url,'일정 원문 '+icon('out',14),'textbtn')}</article>`);continue}
   const order={live:0,next:1,past:2};if(p.events)rs.sort((a,b)=>order[current(a)]-order[current(b)]||(current(a)==='next'?Date.parse(a.start)-Date.parse(b.start):current(a)==='past'?Date.parse(b.end)-Date.parse(a.end):Date.parse(a.end)-Date.parse(b.end)));
   const r=rs[0],text=!p.events?'공지만 확인':{live:'진행 중',next:'오픈 예정',past:'종료'}[current(r)];
-  display.push(`<article class="dirItem ${n>=300000?'major':''}"><div class="dirTop">${avatar(p)}<div class="who"><strong>${esc(p.name)}</strong>${external(official(p.ig),'@'+esc(p.ig)+' '+icon('out',13),'handle')}</div>${followTag(p,true)}</div><div class="dirDesc"><span class="dl ${p.events?'hasDate':''}">${text}</span>${esc(r.category)} · ${esc(r.title)}</div>${p.events?'':'<p>'+esc(p.note)+'</p>'}<div class="dirBtns">${p.events?btn('detail','일정 보기 '+icon('right',15),'textbtn','data-ig="'+p.ig+'" data-id="'+r.id+'"'):''}${external(p.url,'판매자 공지 '+icon('out',13),'textbtn')}${p.post?external(p.post,'게시물 '+icon('out',13),'textbtn'):''}</div></article>`);
+  display.push(`<article class="dirItem ${n>=300000?'major':''}"><div class="dirTop">${avatar(p)}<div class="who"><strong>${esc(p.name)}</strong>${external(official(p.ig),'@'+esc(p.ig)+' '+icon('out',13),'handle')}</div>${followTag(p,true)}</div><div class="dirDesc"><span class="dl ${p.events?'hasDate':''}">${text}</span>${esc(r.category)} · ${esc(r.title)}</div>${p.events?'':'<p>'+(p.noticeAt?esc(prettyStamp(p.noticeAt).slice(0,10).replaceAll('-','.'))+' 확인 · ':'')+esc(p.note)+'</p>'}<div class="dirBtns">${p.events?btn('detail','일정 보기 '+icon('right',15),'textbtn','data-ig="'+p.ig+'" data-id="'+r.id+'"'):''}${external(p.url,'판매자 공지 '+icon('out',13),'textbtn')}${p.post?external(p.post,'게시물 '+icon('out',13),'textbtn'):''}</div></article>`);
  }
  $('#dirHits').textContent='검색 결과 '+display.length+'명 · 팔로워순';$('#dirList').innerHTML=display.join('')||'<p class="guide">조건에 맞는 계정이 없어요. 검색 조건을 바꿔보세요.</p>';
 }
@@ -421,14 +421,15 @@ function edIntro(e,v,options){
  const name=v?.ref?e.title:v?.card||v?.name||e.title;
  return `<div class="edIntro"><div class="edProduct"><div><span class="edMeta">${deadline(e)}<span>${esc(e.category)}</span><span>${when(e,true)}</span></span><h2>${esc(name)}</h2></div>${addProductButton(e,v)}</div>${options}</div>`;
 }
-function edSourceList(e,v,o){
+function edSourceList(e,v,o,tip){
  const p=measured(e,v),price=check(e,v),j=qualityFor(e,v);const sources=[];
+ if(tip?.noticeSource)sources.push(['판매자의 연장 공지 · 구성과 적용 과목',tip.noticeSource]);
  if(p)sources.push(...p.sources);if(o?.ref)sources.push(...(o.notice||[]),...o.citation);
  if(price&&o?.price){sources.push(['공구 판매가',price.source]);const first=cost.breakdown(price);if(first.ref&&first.url)sources.push(['비교 판매가',first.url])}
  if(j&&o?.journal)sources.push(...j.sources.map(x=>[x.name+' 후기',x.url]));
  const distinct=sources.filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i);
  if(!distinct.length)return '';
- return `<details class="edProof"><summary><span>판단 근거 <b>${distinct.length}</b></span><span>원문 보기 ${icon('down',15)}</span></summary><div>${mqLinksHtml(distinct)}<p>${o?.ref?'이번 공구와 비교한 참고 자료예요. 다른 세대나 옵션의 후기는 판매 제품의 성능 근거로 쓰지 않았어요.':o?.mode==='price'?'확인 당시의 판매 조건이에요. 결제 전 구성과 배송비를 다시 확인하세요.':p?.type==='brand'?'브랜드가 공개한 시험 발췌예요. 전문을 검토한 독립 비교시험과 구분해 주세요.':p?.type==='terms'?'판매자가 안내한 구성과 조건을 검토했어요. 실제 결제 금액은 옵션과 배송지에 따라 달라져요.':'제품 표시와 판매 안내는 독립 시험의 결과가 아니에요. 아래 제품 지표에서 자료별 한계를 확인하세요.'}</p></div></details>`;
+ return `<details class="edProof"><summary><span>판단 근거 <b>${distinct.length}</b></span><span>원문 보기 ${icon('down',15)}</span></summary><div>${mqLinksHtml(distinct)}<p>${tip?.noticeSource?'판매자 공지 상단에 적힌 연장 시각을 따랐어요. 기존 구매 링크에는 이전 마감일이 남아 있어 결제 가능 여부는 다시 확인하세요. 학습 효과를 검증한 자료는 아니에요.':o?.ref?'이번 공구와 비교한 참고 자료예요. 다른 세대나 옵션의 후기는 판매 제품의 성능 근거로 쓰지 않았어요.':o?.mode==='price'?'확인 당시의 판매 조건이에요. 결제 전 구성과 배송비를 다시 확인하세요.':p?.type==='brand'?'브랜드가 공개한 시험 발췌예요. 전문을 검토한 독립 비교시험과 구분해 주세요.':p?.type==='terms'?'판매자가 안내한 구성과 조건을 검토했어요. 실제 결제 금액은 옵션과 배송지에 따라 달라져요.':'제품 표시와 판매 안내는 독립 시험의 결과가 아니에요. 아래 제품 지표에서 자료별 한계를 확인하세요.'}</p></div></details>`;
 }
 function edMark(t,mark){if(!mark||!t.includes(mark))return esc(t);const i=t.indexOf(mark);return esc(t.slice(0,i))+'<mark>'+esc(mark)+'</mark>'+esc(t.slice(i+mark.length))}
 function edBrief(e,v){
@@ -436,10 +437,10 @@ function edBrief(e,v){
  const o=opinion(e,v),tip=desk?.tip(e,v,now),p=measured(e,v),g=metrics?.method(e,v,p),copy=o||tip;
  const mark=o?.label||'판단 보류',hd=copy?.headline||['지금은 구매 판단을','보류합니다.'];
  const points=copy?.points||[['왜 보류했나',v?.ref?'이번 공구의 옵션과 참고 제품이 같은지 확인하지 못했어요.':'이 회차에 유효한 제품별 평가 근거가 충분하지 않아요. 다른 회차나 비슷한 상품의 결과를 쓰지 않았어요.'],['확인할 것',g?.focus||'판매 원문에서 정확한 모델과 구성을 확인하세요.']];
- const note=!o?'일정에 나온 품목을 기준으로 쓴 구매 전 조언이에요. 이 제품의 성능을 판정한 결과가 아니에요.':o.ref?'참고 제품과 이번 판매 옵션의 일치 여부를 확인하지 못했어요. 직접 사용한 후기가 아니에요.':o.mode==='price'?'가격과 판매 조건을 검토했어요. 직접 사용하거나 시험한 결과는 아니에요.':(p?.type==='terms'?'판매 조건을':'공개 자료를')+' 검토했어요. 직접 사용하거나 시험한 결과는 아니에요.';
+ const note=tip?.noticeChecked?'판매자 공지 확인 '+prettyStamp(tip.noticeChecked)+' · 이용 조건에 관한 설명이며 학습 효과를 판정한 결과가 아니에요.':!o?'일정에 나온 품목을 기준으로 쓴 구매 전 조언이에요. 이 제품의 성능을 판정한 결과가 아니에요.':o.ref?'참고 제품과 이번 판매 옵션의 일치 여부를 확인하지 못했어요. 직접 사용한 후기가 아니에요.':o.mode==='price'?'가격과 판매 조건을 검토했어요. 직접 사용하거나 시험한 결과는 아니에요.':(p?.type==='terms'?'판매 조건을':'공개 자료를')+' 검토했어요. 직접 사용하거나 시험한 결과는 아니에요.';
  const alt=v?.ref?'참고 제품 사진':o?.id==='292615'?'간·허파 예시':o?.id==='298179'?'기획전 대표 사진':o?.id==='298091'?'일반형 사진' :o?.id==='298818'?'판매자 사진 · 4개 예시' :o?.id==='290004'?'사진 2통 · 가격 1통 기준':!v&&!o?.illustration&&photoEntry(e)?.sample?'대표 사진':'';
  const figure=o?`<div class="edStat"><strong>${esc(o.figure)}</strong><span>${esc(o.badge)}</span><small>${esc(o.basis)}</small></div>`:`<div class="edStat edHeld"><span>제품 성능 · 미확인</span></div>`;
- const proof=edSourceList(e,v,o);
+ const proof=edSourceList(e,v,o,tip);
  return `<section class="edBrief${o?'':' edPending'}" aria-label="공구온의 냉정한 평가" data-case="${esc(o?.picture||e.id)}" data-kind="${o?.mode||'hold'}"><div class="edCover">${edSprig}${edCover(e,v,o,mark)}<div class="edTake"><span class="edSr">${esc(mark)}</span>${edWave(true,'공구온의 냉정한 평가')}<h3><span>${esc(hd[0])}</span><span>${esc(hd[1])}</span></h3>${figure}</div></div>${alt?`<div class="edCaption">${esc(alt)}</div>`:''}<dl class="edReason">${points.map(([q,a],i)=>`<div><dt><i aria-hidden="true">${i===0?'01':'02'}</i>${esc(q)}</dt><dd>${edMark(a,o?.mark)}</dd></div>`).join('')}</dl><div class="edCredit"><span>${o?'<b>공구온 편집 의견</b> · '+esc(prettyStamp(o.checked).slice(0,10).replaceAll('-','.')):'<b>공구온 구매 체크</b> · 평가 보류'}</span><p>${esc(note)}</p></div>${proof}</section>`;
 }
 function edFooter(e,links){return `<div class="edTools">${links}</div>`}

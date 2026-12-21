@@ -338,7 +338,9 @@ function starSvg(){return '<svg class="rateStar" aria-label="별점" viewBox="0 
 function goodsResults(){const list=productSet(),isFiltered=search||category||minFollowers||infoMode!=='all';
  const bar=isFiltered?`<div class="prSummary">${search?'<b>‘'+esc(search)+'’</b> ':''}${esc(category)} ${list.length}건 ${btn('clear','초기화 '+icon('close',13),'reset')}</div>`:'';
  const no=infoMode==='picks'?['추천 조건을 충족한 제품이 없어요','같은 제품의 공구가와 공식몰 가격을 확인할 수 있을 때만 추천해요.','clear','전체 보기']:isFiltered?['일치하는 제품이 없어요','다른 상태 탭을 보거나 조건을 지워 보세요. 성분 검색은 등록한 표기만 찾습니다.','clear','조건 지우기']:view==='saved'?['아직 저장한 제품이 없어요','관심 있는 제품의 북마크를 누르면 여기서 볼 수 있어요.','home','제품 둘러보기']:['표시할 제품이 없어요','다른 날짜나 일정을 선택해 보세요.','home','지금 열린 공구'];
- $('#results').innerHTML=bar+(list.length?`<div class="prGrid">${list.map(productItem).join('')}</div>`:`<div class="empty">${icon('search',34)}<h2>${no[0]}</h2><p>${no[1]}</p>${btn(no[2],no[3],'primary')}</div>`);
+ const prev=$('.whyRail'),savedSlide=prev?{ids:[...prev.children].map(c=>c.dataset.product).join(','),i:Math.max(0,$$('.whyDot').findIndex(b=>b.getAttribute('aria-pressed')==='true'))}:null;
+ $('#results').innerHTML=bar+(list.length?`<div class="prGrid">${productGrid(list)}</div>`:`<div class="empty">${icon('search',34)}<h2>${no[0]}</h2><p>${no[1]}</p>${btn(no[2],no[3],'primary')}</div>`);
+ bindPicks(savedSlide);
 }
 function infoHelp(){modal('제품 정보 기준',`<div class="infoGuide"><h3>어떤 공구를 먼저 추천하나요?</h3><p>판매 중인 공구와 공식몰에서 같은 본품 1개를 살 수 있는지 확인해요. 기본 배송비를 각각 더해 공식몰보다 5,000원 이상이면서 10% 이상 저렴해야 추천합니다. 가격이나 구성이 불분명한 상품은 제외해요.</p><p>절약액이 큰 순서로, 같으면 절약률이 높은 순서와 마감이 빠른 순서로 보여줘요. 한 공구에 여러 제품이 있으면 검색 조건에 맞는 제품 중 하나만 먼저 보여줍니다. 광고비나 팔로워 수, 판매처의 혼합 평점은 순위에 반영하지 않아요.</p><p>가격 확인 뒤 최대 96시간 또는 판매 마감 중 더 이른 시점에 추천을 내립니다. 실시간 재고나 온라인 최저가를 뜻하지 않아요.</p><h3>공구가와 일반몰의 비교 기준</h3><p>판매자·회차·제품과 옵션을 확인한 경우만 표시합니다. 동일한 수량에 기본 배송비를 더하고, 일반몰 총액에서 공구 총액을 빼 차이를 구합니다. 비율의 기준은 일반몰 총액입니다. 소비자가나 품절 가격을 비교가로 쓰지 않으며 온라인 최저가나 결제 금액을 보장하지 않습니다.</p><h3>언제 바뀌나요?</h3><p>가격은 표기된 시점에 직접 확인한 기록입니다. 실시간 조회가 아니며 판매가, 배송지, 쿠폰과 재고에 따라 달라질 수 있습니다. 만료한 회차의 가격은 진행 중인 가격에 섞지 않습니다.</p><h3>광고와 판매 주체</h3><p>현재 유료 노출과 제휴 수수료는 없습니다. 구매·배송·환불은 각 판매처에서 진행합니다. 검색이나 필터 결과에 참고 제품의 평점·성분을 확정 자료로 포함하지 않습니다.</p><h3>목록과 정렬</h3><p>제품 정보순은 자료와 사진이 있는 제품을 먼저 보여줍니다. 기본 목록은 공구 회차별로 표시합니다. 제품 정렬에서 가격 비교 또는 공구가 확인을 고르면 확인된 제품을 따로 볼 수 있어요. 총액 낮은순은 첫 구성의 배송비 포함 금액 기준입니다.</p><h3>사진과 실제 구성</h3><p>판매자가 공개한 대표 사진과 제품별 사진을 사용합니다. 여러 옵션 중 하나만 보이거나 실제 패키지와 다를 수 있습니다. 사진을 누르면 크게 볼 수 있어요.</p><h3>전성분과 원재료</h3><p>전성분과 일부만 공개된 주요성분을 구분합니다. ‘참고’는 공구 옵션과 동일한지 확인되지 않은 제품입니다. 검색 결과에 없다고 해당 성분이 없다는 뜻은 아닙니다. 알레르기나 민감한 성분은 실제 포장 표시와 판매처에 확인하세요.</p><h3>다른 곳의 평가</h3><p>외부 쇼핑몰과 리뷰 사이트, 공식몰과 공구 판매처를 구분합니다. 매체의 의견은 구매자 평균이 아닙니다. 평가 수는 판매처마다 따로 보며 합산하지 않습니다. 후기에는 대가성 글도 포함될 수 있습니다.</p><h3>언제 확인했나요?</h3><p>판매 일정은 4시간마다 확인하도록 설정되어 있습니다. 별점·성분·후기는 해당 제품에 적힌 확인일 기준이며 실시간으로 바뀌지 않습니다. 새 일정의 자료를 확인하지 못했다면 검색과 공지 링크를 제공합니다.</p></div>`,'productSheet')}
 
@@ -388,13 +390,65 @@ function priceDetail(e,v){const p=check(e,v);if(!p){const raw=cost.identify(e,v)
 function pickPrice({r,delta}){
  return '<span class="pickPrice"><span><b>'+won(r.sum)+'</b> <small>배송 포함</small></span><span class="pickDiff">공식몰보다 <b>'+won(delta)+'</b> 저렴</span></span>';
 }
+// These are clipping outlines for the existing product photographs, not substitute pack shots.
+const pickCrops={
+ picharuni:['241 280 290 680','M244 358Q237 335 250 334L397 312Q427 303 451 285Q477 276 493 303Q497 310 493 353L494 450L500 523Q504 559 516 578L514 634Q507 683 522 710L519 780L523 863L526 946L520 960H365Q378 931 360 895Q342 855 344 802L302 605Q279 550 275 470Q255 393 244 358Z'],
+ pic11:['245 70 155 520','M251 79Q253 72 321 72Q389 72 393 79L395 250L397 253L398 568Q396 585 324 586Q249 585 248 571L249 254L251 250Z'],
+ prod291115c:['54 42 350 382','M80 153C84 108 91 77 134 60C236 18 417 90 395 181L387 214Q381 238 367 246C388 406 174 486 84 346C51 295 55 230 86 184Q79 170 80 153Z'],
+ prod291115:['93 12 251 375','M96 66Q109 44 171 25Q208 13 216 15L342 330Q341 338 290 358Q239 381 220 384Z']
+};
+function pickPicture(e,v){
+ const id=v.picture,crop=pickCrops[id];if(!crop)return '<span class="whyPhoto plain">'+productImage(e,false,v)+'</span>';
+ const name='cut-'+id,side=id==='pic11'?650:id==='picharuni'?960:448;
+ return '<span class="whyPhoto" aria-hidden="true"><svg focusable="false" viewBox="'+crop[0]+'"><defs><clipPath id="'+name+'"><path d="'+crop[1]+'"/></clipPath></defs><foreignObject width="'+side+'" height="'+side+'" clip-path="url(#'+name+')">'+productImage(e,false,v)+'</foreignObject></svg></span>';
+}
+const reasonIcon=picture=>{
+ const marks={picharuni:'<path d="M2.5 5.5h12V17H8.8M4.9 17H2.5M14.5 9h4l3 3v5h-1.9M14.5 17h1M1.5 10H8m-5 3h3"/><circle cx="6.8" cy="17.5" r="2.1"/><circle cx="17.6" cy="17.5" r="2.1"/>',pic11:'<path d="m4 5 9-1 8 8-9 9-8-8z"/><circle cx="9" cy="9" r="1.5"/><path d="m12 16 4-4"/>',prod291115c:'<path d="M3 6c0-2.4 7-2.4 7 0v11.5a3.5 3.5 0 1 1-7 0zM10 10l5.3-5.2 4.5 4.5L9.6 19.5M14.5 15H21v6H6.5"/><circle cx="6.5" cy="17.2" r=".9"/>',prod291115:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
+ return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(marks[picture]||marks.pic11)+'</svg>';
+};
+function pickRing(d){
+ return '<span class="whyRing" aria-label="공식몰 대비 '+pct(d.rate)+' 절약"><svg aria-hidden="true" viewBox="0 0 62 62"><circle cx="31" cy="31" r="27"/><circle cx="31" cy="31" r="27" pathLength="100" stroke-dasharray="'+d.rate.toFixed(2)+' 100" transform="rotate(-90 31 31)"/></svg><b>'+pct(d.rate)+'</b></span>';
+}
+const pickArrow='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>';
+function pickStrip(d,links=false){
+ const {p,r}=d,amount=(src,label,num,c)=>{const inside='<small>'+label+(links?icon('out',12):'')+'</small><b>'+won(num)+'</b>';return links?external(src,inside,c,label+' '+won(num)):'<span class="'+c+'">'+inside+'</span>'};
+ return '<span class="whyPrices">'+amount(r.url,p.store.includes('특가')?'공식몰 특가':'공식몰',r.ref.regular,'whyRegular')+'<span class="whyArrow">'+pickArrow+'</span>'+amount(p.source,'공구가',r.sum,'whyDeal')+pickRing(d)+'</span>';
+}
+function reasonCard(e,index){
+ const i=selectVariant(e),v=variants(e)[i],d=pickFor(e,v),a=d.p.pick,name=v.card||v.name,number=String(index+1).padStart(2,'0'),pick={...e,rcPick:i};
+ const badge='<span class="pickMark"><span>'+reasonIcon(v.picture)+'</span>추천 '+number+'</span>';
+ const lead=esc(a.lead||'공식몰과 비교해'),focus=esc(a.focus||won(d.delta)+' 절약'),why=esc(a.why||'기본 배송비까지 포함했어요.');
+ const headline='<span class="whyTitle">'+lead+'<br><b>'+focus+'</b></span><span class="whyWhy">'+why+'</span>';
+ const upper='<span class="prVisual whyArt"><span class="whyOrbit" aria-hidden="true"></span>'+pickPicture(e,v)+badge+headline+'</span>';
+ const info='<span class="prIntro whyBody"><span class="whyName"><strong>'+esc(name)+'</strong>'+deadline(e)+'</span><span class="whyMeta"><span>'+esc(v.size)+' · '+esc(a.pack||'1개')+' · 배송비 포함</span><b>'+won(d.delta)+' 절약</b></span>'+pickStrip(d)+'</span>';
+ const lower='<div class="prBottom">'+btn('detail',avatar(e)+'<span>'+esc(e.name)+'</span>','prOwner','data-ig="'+esc(e.ig)+'" aria-label="'+esc(e.name)+' 진행자 보기"')+'<span class="prDate">'+fmt(e.end)+' '+esc(e.end.slice(11,16))+' 마감</span>'+btn('goods','근거 보기'+icon('right',14),'prDetail',attrsFor(pick)+' aria-label="'+esc(name)+' 추천 근거 보기"')+'</div>';
+ const text='추천 '+esc(name)+'. '+lead+' '+focus+'. '+why+' 배송 포함 '+won(d.r.sum)+', 공식몰보다 '+won(d.delta)+' 저렴. 추천 이유 보기';
+ return '<article class="prCard hasFacts illustrated whyCard why-'+esc(v.picture)+'" data-product="'+esc(v.picture)+'">'+btn('goods',upper+info,'prOpen',attrsFor(pick)+' aria-label="'+text+'"')+addProductButton(pick)+lower+'</article>';
+}
+function productGrid(list){
+ let n=0;if(priority())while(n<list.length&&visiblePick(list[n]))n++;
+ if(!n)return list.map(productItem).join('');
+ const selected=list.slice(0,n),content=selected.map(reasonCard).join('');
+ const nav=n>1?'<div class="whyNav">'+btn('pickMove',icon('right',16),'whyPrev','data-shift="-1" aria-label="이전 추천 제품"')+'<span class="whyNumbers">'+selected.map((e,i)=>btn('pickMove','<span></span>','whyDot','data-to="'+i+'" aria-label="추천 '+(i+1)+'번 보기" aria-pressed="'+(i===0)+'"')).join('')+'</span>'+btn('pickMove',icon('right',16),'whyNext','data-shift="1" aria-label="다음 추천 제품"')+'</div>':'';
+ return '<section class="whyDeck deck'+Math.min(4,n)+'" aria-label="지금 추천하는 공구"><div class="whyRail">'+content+'</div>'+nav+'</section>'+list.slice(n).map((e,i)=>productItem(e,i+n)).join('');
+}
+function bindPicks(prev){
+ const rail=$('.whyRail');if(!rail)return;
+ const cards=[...rail.children],dots=$$('.whyDot');if(cards.length<2)return;
+ const steps=()=>Math.max(1,dots.filter(d=>getComputedStyle(d).display!=='none').length);
+ function atSlide(){return Math.min(steps()-1,Math.round(rail.scrollLeft/Math.max(1,cards[1].offsetLeft-cards[0].offsetLeft)))} 
+ const refresh=()=>{const i=atSlide();dots.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))};
+ const move=(i,animate)=>{const c=cards[i];if(c)rail.scrollTo({left:c.offsetLeft-cards[0].offsetLeft,behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})};
+ if(prev&&prev.ids===cards.map(c=>c.dataset.product).join(','))move(prev.i,false);
+ rail.onscroll=refresh;rail.parentElement.querySelector('.whyNav').onclick=ev=>{const b=ev.target.closest('button[data-do="pickMove"]');if(!b)return;const i=b.dataset.to!==undefined?Number(b.dataset.to):(atSlide()+Number(b.dataset.shift)+steps())%steps();move(i,true)};refresh();
+}
 function pickReason(e,v){
  const d=pickFor(e,v);if(!d||current(e)!=='live')return '';
- const {p,r,delta,rate}=d,stamp=prettyStamp(p.checked),caption=esc(p.store);
- return '<section class="pickReason" aria-label="추천 이유"><div><h3>추천 이유</h3><span>본품 1개 · 배송비 포함</span></div>'+
- '<p><b>'+won(delta)+' 저렴</b> <span>('+pct(rate)+')</span></p><div class="pickMath">'+recordLink(p.source,'공구 '+won(r.sum))+'<span> / </span>'+recordLink(r.url,caption+' '+won(r.ref.regular))+'</div>'+
- '<p>'+esc(p.pick.detail)+'</p><footer>'+esc(stamp)+' 확인 · 쿠폰 제외<br>가격과 재고는 결제 전 판매처에서 확인하세요.</footer></section>';
+ const {p}=d,a=p.pick,review=a.fitLabel==='글로우픽 후기',via=review?v.via:v.ing?.url;
+ const fit=via&&a.fit?'<div class="whyFit">'+recordLink(via,esc(a.fitLabel),'prSource')+'<p>'+esc(a.fit)+'</p></div>':'';
+ return '<section class="pickReason why-'+esc(v.picture)+'" aria-label="추천 이유"><div class="whyTop"><span>'+reasonIcon(v.picture)+' 추천 이유</span><small>'+esc(v.size)+' · '+esc(a.pack||'1개')+' · 배송 포함</small></div><h3>'+esc(a.choice||a.lead||'동일한 한 개 구성 기준')+'</h3><p>'+esc(a.detail)+'</p>'+pickStrip(d,true)+'<div class="whySaving">공식몰보다 <b>'+won(d.delta)+' 저렴</b></div>'+(a.caution?'<p class="whyTip"><b>살 때 참고하세요</b> '+esc(a.caution)+'</p>':'')+fit+'<div class="whyNote">'+esc(prettyStamp(p.checked))+' 확인 · 쿠폰 제외<br>결제 전 판매처에서 가격과 재고를 확인하세요.</div></section>';
 }
+
 function cardPrice(e,v){const p=check(e,v);if(!p||!priceView())return '';const r=cost.breakdown(p);return `<span class="prModel rcShownPrice"><b>${won(r.sum)}</b> · 배송비 포함${r.ref?`<br>${deltaText(r.ref)}`:''}</span>`}
 function dealPanel(e,v){
  const p=check(e,v),raw=cost.identify(e,v),past=raw&&Date.parse(cost.closing(raw))<=now;

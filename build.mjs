@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Only these assets are deployed. No server code, source notes, admin documents or browser storage.
 const base=existsSync('./public/index.html')?'./public/':'./';
 const C=(await import(base+'core.js')).default;
-const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','journal.js','metrics.js','road.webp','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','journal.js','metrics.js','editorial.js','road.webp','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
 const output='./site/';
 const read=name=>readFile(base+name,'utf8');
 const raw=parseMarketData(await read('data.js'));
@@ -102,6 +102,30 @@ for(const [key,p] of Object.entries(M.files)){
 for(const [pic,p] of Object.entries(Offers.catalog))if(p.pick){const o=M.files[p.key+'/'+pic];assert.ok(o&&o.unit===p.unit&&o.product===p.product,'Missing exact product evidence review: '+pic)}
 assert.ok((await read('sw.js')).includes('"metrics.js"')&&(await read('index.html')).includes('src="metrics.js"'));
 console.log('Category methods:',Object.keys(M.guide).length,'verified scopes:',Object.keys(M.files).length,'comparative awards:',Object.values(M.files).filter(p=>M.distinction(p,Date.parse(p.checked))).length);
+
+// Editorial opinions are not product merit awards.
+const Desk=(await import(base+'editorial.js')).default;
+assert.ok((await read('sw.js')).includes('"editorial.js"') && (await read('index.html')).includes('src="editorial.js"'));
+for(const [key,p] of Object.entries(Desk.reviews)){
+ assert.ok(Desk.valid(p)&&allowed.has(p.ig),key);assert.equal(key,p.key+'/'+(p.picture||'-'));
+ const v=book.records[p.key]?.variants.find(v=>v.picture===p.picture);
+ assert.equal(!!v,!!p.picture);if(p.ref)assert.ok([...p.citation,...p.notice||[]].every(x=>approvedLink(x[1])));
+ const t=Date.parse(p.checked),until=Desk.until(p),e={ig:p.ig,id:p.id,title:p.title,category:p.category,start:p.start,end:p.end,listedEnd:p.listedEnd};
+ const m=M.lookup(e,v,t),price=Offers.lookup(e,v,t),j=J.lookup(e,v,t);
+ const get=(time,entry=e,sku=v,metric=m,rate=price,note=j)=>Desk.lookup(entry,sku,time,metric,rate,note);
+ assert.equal(get(t),p,'Editorial lookup: '+key);assert.equal(get(until-1),p);assert.equal(get(t-1),null);assert.equal(get(until),null);assert.equal(get(Date.parse(e.end)),null);assert.equal(get(NaN),null);
+ assert.ok(Desk.changes(until-1,until));assert.equal(get(t,{...e,manual:true}),null);
+ for(const field of ['id','ig','category','start','end','title','listedEnd'])assert.equal(get(t,{...e,[field]:'different'}),null);
+ for(const field of v?['name','picture','size','productUrl','ref']:['picture'])assert.equal(get(t,e,{...v,[field]:field==='ref'?!v.ref:'different'}),null);
+ if(p.price){assert.equal(get(t,e,v,m,null),null);for(const change of [{lines:[[1,1,0]]},{source:'https://example.org'},{checked:p.end}])assert.equal(get(t,e,v,m,{...price,...change}),null)}
+ if(p.metric){assert.equal(get(t,e,v,null),null);assert.equal(get(t,e,v,{...m,stats:[['changed','changed']]}),null);assert.equal(get(t,e,v,{...m,sources:[]}),null)}
+ if(p.journal)assert.equal(get(t,e,v,m,price,null),null);
+}
+for(const [key,p] of Object.entries(Desk.tips)){
+ assert.equal(key,p.ig+':'+p.id);assert.ok(allowed.has(p.ig)&&Desk.prose(p));assert.ok(!Desk.reviews[key+'/-']);
+ const t=Date.parse(p.start);assert.equal(Desk.tip(p,null,t),p);assert.equal(Desk.tip(p,null,Date.parse(p.end)),null);assert.equal(Desk.tip({...p,title:'different'},null,t),null);assert.equal(Desk.tip(p,{picture:'other'},t),null);
+}
+console.log('Editorial decisions',Object.keys(Desk.reviews).length,'individual buying checks',Object.keys(Desk.tips).length);
 
 const safe=(events)=>Array.isArray(events)&&events.length<=500&&events.every(e=>C.validEvent(e)&&!skip.includes(String(e.id)))&&new Set(events.map(e=>e.id)).size===events.length;
 const initial=()=>({checkedAt:raw.asOf,results:raw.people.map(p=>({ig:p.ig,checkedAt:p.checked||raw.asOf,ok:true,events:p.events}))});

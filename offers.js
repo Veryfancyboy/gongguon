@@ -365,6 +365,27 @@ const rc=make({
       "https://doublejoo.shop.blogpay.co.kr/img/editor/doublejoo/0470178001797297288.jpg"
     ],
     "unconfirmed": true
+  },
+  "picT0": {
+    "key": "seonju0815:299792",
+    "title": "리틀퓨처북 뽀로로펜 코딩S",
+    "start": "2026-12-18T00:00:00+09:00",
+    "end": "2026-12-24T23:59:00+09:00",
+    "product": "토이트론 리틀퓨처북 뽀로로펜 코딩S",
+    "unit": "품번 8809758733480",
+    "source": "https://shop.srookpay.com/ibuild/Detail/SIB38627989",
+    "regular": "",
+    "retailer": "아이빌드 코리아",
+    "store": "",
+    "notes": "12월 28일 출고 예정인 코딩S를 선택했을 때의 금액입니다. 다른 놀이펜의 기본 표시가에 옵션 금액 16,000원이 더해집니다. 배송비는 1개 기준입니다.",
+    "lines": [
+      [
+        1,
+        59800,
+        3000
+      ]
+    ],
+    "checked": "2026-12-21T10:59:00+09:00"
   }
 });
 if(typeof module==="object" && module.exports)module.exports=rc;else root.COST_BOOK=rc;

@@ -1,5 +1,5 @@
 'use strict';
-const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261220.4',core=["index.html","app.css","app.js","core.js","art.js","book.js","offers.js","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
+const prefix='ggon:'+self.registration.scope+':',rev=prefix+'20261221.5',core=["index.html","app.css","app.js","core.js","art.js","book.js","offers.js","journal.js","road.webp","data.js","icon.svg","icon-192.png","icon-512.png","apple-touch-icon.png","maskable.png","app.webmanifest","pretendard.woff2","OFL.txt","thumbs.js"];
 const url=f=>new URL(f,self.registration.scope).href;
 const assets=new Set(core.map(url));
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{const c=await caches.open(rev);await c.addAll(core.map(f=>new Request(url(f),{cache:'reload'})));await self.skipWaiting()})()));

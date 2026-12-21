@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 // Only these assets are deployed. No server code, source notes, admin documents or browser storage.
 const base=existsSync('./public/index.html')?'./public/':'./';
 const C=(await import(base+'core.js')).default;
-const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
+const files=['index.html','app.css','app.js','core.js','art.js','book.js','offers.js','journal.js','road.webp','data.js','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','maskable.png','app.webmanifest','pretendard.woff2','OFL.txt','thumbs.js','sw.js'];
 const output='./site/';
 const read=name=>readFile(base+name,'utf8');
 const raw=parseMarketData(await read('data.js'));
@@ -36,6 +36,22 @@ for(const [id,r] of Object.entries(book.records)){
 }
 for(const [id,p] of Object.entries(book.photos))assert.ok(allowed.has(p.ig)&&/^\d+$/.test(id)&&p.title&&thumbs[p.key]);
 console.log('Product records:',Object.keys(book.records).length,'extra event pictures:',Object.keys(book.photos).length);
+
+// Quality is gated separately: a similar name, a paid assessment, and syndicated copies do not count.
+const J=(await import(base+'journal.js')).default;
+for(const [picture,p] of Object.entries(J.catalog)){
+ const [ig,id]=p.key.split(':'),r=book.records[p.key],v=r?.variants.find(x=>x.picture===picture),e={ig,id,title:r.title,start:p.start,end:p.end};
+ assert.ok(v&&r.day===p.start.slice(0,10)&&J.valid(p)&&approvedLink(p.source)&&(!p.story||p.story==='road.webp'));
+ const t=Date.parse(p.checked),end=J.expiry(p);
+ assert.equal(J.lookup(e,v,t),p);assert.equal(J.lookup(e,v,end-1),p);assert.equal(J.lookup(e,v,t-1),null);assert.equal(J.lookup(e,v,end),null);
+ assert.ok(J.changes(t-1,t)&&J.changes(end-1,end));
+ for(const x of [{manual:true},{ig:'changed'},{id:id+'0'},{title:'other'},{start:p.checked},{end:p.start}])assert.equal(J.lookup({...e,...x},v,t),null);
+ for(const x of [{ref:true},{name:'other'},{size:'other'},{picture:'changed'},{productUrl:''}])assert.equal(J.lookup(e,{...v,...x},t),null);
+ for(const fn of [x=>x.sources.length=1,x=>x.sources[1].origin=x.sources[0].origin,x=>x.sources[0].kind='seller',x=>x.notes[0].disclosure='sponsored',x=>x.notes[0].original=false,x=>x.notes[0].model='old',x=>x.notes[0].record=x.notes[1].record,x=>x.notes[0].excerpt=x.notes[1].excerpt,x=>x.notes.forEach(n=>n.month=false),x=>x.notes.forEach(n=>n.limit=''),x=>x.audit.unresolvedRisk=true,x=>x.sellable=false,x=>x.audit.lowReviewsChecked=false,x=>x.match='name',x=>x.points.length=1,x=>x.notes.length=5,x=>x.notes.forEach(n=>n.tags=[]),x=>x.option='another model',x=>x.checked=x.end]){
+  const c=structuredClone(p);fn(c);assert.equal(J.valid(c),false,String(fn));
+ }
+}
+console.log('Reviewed, dated editorial records:',Object.keys(J.catalog).length);
 
 const Offers=(await import(base+'offers.js')).default;
 

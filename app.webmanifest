@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "공동구매 비교 | 배송비 포함 가격·성분·외부 후기",
-  "short_name": "공동구매 비교",
+  "name": "공구온 | 제품과 공구 캘린더",
+  "short_name": "공구온",
   "lang": "ko-KR",
-  "description": "공구가와 일반몰의 배송비 포함 총액을 같은 구성으로 비교하고, 제품별 성분·외부 평가와 판매 일정을 확인하세요.",
+  "description": "제품별 성분, 외부 평가와 일정을 확인하고 내 기기에 저장하세요.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,8 +11,8 @@
     "standalone",
     "minimal-ui"
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#fbf6e9",
+  "background_color": "#fbf6e9",
   "categories": [
     "lifestyle",
     "productivity"

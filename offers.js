@@ -12,11 +12,26 @@ const make=function(catalog){
  function identify(e,v){
   if(!e||!v||e.manual||v.ref||!own(catalog,v.picture))return null;
   const p=catalog[v.picture];
-  return p.key===e.ig+':'+e.id&&p.title===e.title&&p.start===e.start&&p.end===e.end&&p.product===v.name&&p.unit===v.size?p:null;
+  return p.key===e.ig+':'+e.id&&p.title===e.title&&p.start===e.start&&(p.end===e.end||(p.saleEnd&&e.listedEnd===p.end&&e.end===p.saleEnd))&&p.product===v.name&&p.unit===v.size?p:null;
  }
- function lookup(e,v,when){const p=identify(e,v);return p&&Date.parse(p.saleTime||p.start)<=when&&Date.parse(p.checked)<=when&&when<Date.parse(p.end)?p:null}
+ // A seller's shorter window is applied only to the exact scheduled event, never to a re-run.
+ const closing=p=>p.saleEnd||p.end;
+ function calendarEvent(e){
+  if(e.manual)return e;
+  const p=Object.values(catalog).find(p=>p.saleEnd&&p.key===e.ig+':'+e.id&&p.title===e.title&&p.start===e.start&&p.end===e.end&&Date.parse(p.saleEnd)<Date.parse(e.end)&&Date.parse(p.saleEnd)>Date.parse(p.start));
+  return p?{...e,listedEnd:e.end,end:closing(p)}:e;
+ }
+ function lookup(e,v,when){const p=identify(e,v);return p&&Date.parse(p.saleTime||p.start)<=when&&Date.parse(p.checked)<=when&&when<Date.parse(closing(p))?p:null}
+ const expiry=p=>Math.min(Date.parse(closing(p)),Date.parse(p.checked)+96*3600000);
+ function recommend(e,v,when){
+  const p=lookup(e,v,when),a=p?.pick;
+  if(!a||a.inStock!==true||a.matched!==true||p.unconfirmed||a.checked!==p.checked||when>=expiry(p)||!a.detail||!p.store||!p.source?.startsWith('https://')||!p.regular?.startsWith('https://'))return null;
+  const r=breakdown(p);if(!r||r.q!==1||!r.ref?.same||r.ref.delta<5000||r.ref.rate<10||!Array.isArray(a.one)||a.one.length!==5||a.one.some((x,i)=>x!==p.lines[0][i]))return null;
+  return {p,r,delta:r.ref.delta,rate:r.ref.rate,end:Date.parse(closing(p))};
+ }
+ const compare=(a,b)=>!a||!b?Number(!!b)-Number(!!a):b.delta-a.delta||b.rate-a.rate||a.end-b.end;
  function breakdown(p,i=0){const r=p?.lines[i];if(!r)return null;const [q,a,s,b,h]=r;const ref=pair(a,s,q,b,h,q);return {q,a,s,b,h,sum:a+s,unit:(a+s)/q,label:p.names?.[q]||q+'개',url:ref?p.perLink?.[q]||p.regular:'',ref}}
- return {catalog,pair,identify,lookup,breakdown};
+ return {catalog,pair,identify,lookup,breakdown,closing,calendarEvent,expiry,recommend,compare};
 };
 const rc=make({
   "picharuni": {
@@ -30,7 +45,7 @@ const rc=make({
     "regular": "https://haruni.kr/product/듀얼-포밍-캡슐-클렌저/30",
     "retailer": "달전 · 하루니",
     "store": "하루니 공식몰",
-    "notes": "공구는 1개부터 무료배송, 일반몰은 5만 원 이상 무료배송입니다. 제품 고시명·용량·전성분을 대조했습니다. 사진은 구성 예시입니다.",
+    "notes": "공구 전용 안내 기준으로 1개부터 무료배송입니다. 공식몰은 5만 원부터 무료배송입니다. 제품명·용량·제조사·전성분을 대조했습니다. 사진은 구성 예시입니다.",
     "lines": [
       [
         1,
@@ -54,11 +69,26 @@ const rc=make({
         0
       ]
     ],
-    "checked": "2026-12-20T17:31:00+09:00",
+    "checked": "2026-12-21T10:21:44+09:00",
     "proof": [
       "https://ecimg.cafe24img.com/pg2259b69542089094/haruni100/web/upload/NNEditor/20261214/12_ECA09CED9288ECA095EBB3B4.jpg",
       "https://ecimg.cafe24img.com/pg2259b69542089094/haruni100/web/upload/NNEditor/20261012/copy-1791810413-haruni_detail_10.jpg"
-    ]
+    ],
+    "saleEnd": "2026-12-24T21:00:00+09:00",
+    "pick": {
+      "checked": "2026-12-21T10:21:44+09:00",
+      "one": [
+        1,
+        19900,
+        0,
+        28900,
+        3000
+      ],
+      "inStock": true,
+      "matched": true,
+      "detail": "한 개만 사도 무료배송이에요. 묶음 구매 없이 클렌저 한 통만 써 보고 싶은 분께 유리해요."
+    },
+    "announcement": "https://ecimg.cafe24img.com/pg2259b69542089094/haruni100/web/upload/NNEditor/20261216/EAB3B5EAB5AC_01_EAB3B5EAB5ACEC9588EB82B42028129.jpg"
   },
   "prod291115": {
     "key": "som.u.i:291115",
@@ -71,7 +101,7 @@ const rc=make({
     "regular": "https://bellelanco.com/product/detail.html?product_no=45&cate_no=1&display_group=6",
     "retailer": "하일커뮤니케이션",
     "store": "벨르랑코 공식몰",
-    "notes": "50 mL 본품 1개 기준입니다. 공구는 5만 원, 일반몰은 4만 원 이상 무료배송입니다. 제품명·용량·고시 이미지를 대조했습니다.",
+    "notes": "50 mL 본품 1개 기준입니다. 공구는 5만 원, 공식몰은 4만 원부터 무료배송입니다. 양쪽 제품 고시의 이름·용량·전성분을 대조했습니다.",
     "lines": [
       [
         1,
@@ -81,11 +111,26 @@ const rc=make({
         0
       ]
     ],
-    "checked": "2026-12-20T17:30:00+09:00",
+    "checked": "2026-12-21T10:22:13+09:00",
     "proof": [
-      "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20260507/9089ecff691a7cd241288d68e36cf9d9.jpg"
+      "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20260507/9089ecff691a7cd241288d68e36cf9d9.jpg",
+      "https://bellelanco.com/web/upload/NNEditor/20250317/b05eeadd97f2b7ec1214c41e80fd66cd.jpg"
     ],
-    "saleTime": "2026-12-17T10:00:00+09:00"
+    "saleTime": "2026-12-17T10:00:00+09:00",
+    "pick": {
+      "checked": "2026-12-21T10:22:13+09:00",
+      "one": [
+        1,
+        34000,
+        3000,
+        42000,
+        0
+      ],
+      "inStock": true,
+      "matched": true,
+      "detail": "한 개만 주문해도 배송비를 포함한 총액이 공식몰보다 낮아요. 두 개부터는 공구 배송비가 없어요."
+    },
+    "announcement": "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20261215/78f7bfe2159a5529cb561368375a5123.jpg"
   },
   "prod291115c": {
     "key": "som.u.i:291115",
@@ -98,7 +143,7 @@ const rc=make({
     "regular": "https://bellelanco.com/product/detail.html?product_no=11&cate_no=1&display_group=6",
     "retailer": "하일커뮤니케이션",
     "store": "벨르랑코 공식몰",
-    "notes": "13 g 본품 1개 · 21호 또는 23호를 동일한 호수끼리 비교 기준입니다. 공구는 5만 원, 일반몰은 4만 원 이상 무료배송입니다. 제품명·용량·고시 이미지를 대조했습니다.",
+    "notes": "13 g 본품 1개를 동일한 호수끼리 비교했습니다. 공구는 5만 원, 공식몰은 4만 원부터 무료배송입니다. 양쪽 제품 고시의 이름·용량·전성분을 대조했습니다.",
     "lines": [
       [
         1,
@@ -108,11 +153,26 @@ const rc=make({
         2500
       ]
     ],
-    "checked": "2026-12-20T17:30:00+09:00",
+    "checked": "2026-12-21T10:22:13+09:00",
     "proof": [
-      "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20260320/115d2bbdf4a54c921c9af3a2fc07eb75.jpg"
+      "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20260320/115d2bbdf4a54c921c9af3a2fc07eb75.jpg",
+      "https://bellelanco.com/web/upload/NNEditor/20250502/7f92ecc2c1233b23aa8adda6dc8a18e8.jpg"
     ],
-    "saleTime": "2026-12-17T10:00:00+09:00"
+    "saleTime": "2026-12-17T10:00:00+09:00",
+    "pick": {
+      "checked": "2026-12-21T10:22:13+09:00",
+      "one": [
+        1,
+        32000,
+        3000,
+        38000,
+        2500
+      ],
+      "inStock": true,
+      "matched": true,
+      "detail": "리필 없이 본품만 필요할 때 유리해요. 21호와 23호 모두 같은 가격이에요."
+    },
+    "announcement": "https://ecimg.cafe24img.com/pg2490b05684235068/hailcomu/web/upload/NNEditor/20261215/feec9d01d905143a312b5e7f8a8c01ec.jpg"
   },
   "pic11": {
     "key": "hongmerry__:221572",
@@ -122,23 +182,23 @@ const rc=make({
     "product": "케이스키니 PCL 바디앰플",
     "unit": "50 mL",
     "source": "https://kskinny.co.kr/surl/P/19",
-    "regular": "https://kskinny.co.kr/product/detail.html?product_no=24&cate_no=52&display_group=1",
+    "regular": "https://kskinny.co.kr/product/detail.html?product_no=13",
     "retailer": "주식회사 케이스키니",
-    "store": "케이스키니 공식몰",
-    "notes": "공구·일반몰 모두 기본 배송비 무료. 제품명·용량·제조사·표시 성분을 대조했습니다. 2개는 공식몰 1+1 구성과 비교했습니다. 3개는 동일 구성 비교가를 확인하지 못했습니다.",
+    "store": "케이스키니 공식 특가",
+    "notes": "양쪽 모두 기본 배송비가 무료입니다. 제품명·용량·제조사·전성분을 대조한 공식몰 특가로 비교했습니다. 3병은 같은 구성의 비교가를 확인하지 못했습니다.",
     "lines": [
       [
         1,
         89000,
         0,
-        132000,
+        99000,
         0
       ],
       [
         2,
         170000,
         0,
-        229000,
+        179000,
         0
       ],
       [
@@ -147,10 +207,20 @@ const rc=make({
         0
       ]
     ],
-    "checked": "2026-12-20T17:31:00+09:00",
+    "checked": "2026-12-21T10:22:00+09:00",
     "help": "https://kskinny.co.kr/board/faq/list2.html",
-    "perLink": {
-      "2": "https://kskinny.co.kr/product/detail.html?product_no=31&cate_no=52&display_group=1"
+    "pick": {
+      "checked": "2026-12-21T10:22:00+09:00",
+      "one": [
+        1,
+        89000,
+        0,
+        99000,
+        0
+      ],
+      "inStock": true,
+      "matched": true,
+      "detail": "처음 써 본다면 1병부터 살 만해요. 2병 묶음은 병당 가격이 낮지만, 공식몰 특가와의 총액 차이는 1병 쪽이 더 커요."
     }
   },
   "piclotion": {
@@ -161,16 +231,14 @@ const rc=make({
     "product": "케이스키니 바디로션",
     "unit": "450 mL",
     "source": "https://kskinny.co.kr/surl/P/19",
-    "regular": "https://kskinny.co.kr/product/detail.html?product_no=26&cate_no=52&display_group=1",
+    "regular": "",
     "retailer": "주식회사 케이스키니",
-    "store": "케이스키니 공식몰",
-    "notes": "공구·일반몰 모두 기본 배송비 무료. 제품명·용량·제조사·표시 성분을 대조했습니다. 일반몰 2개 묶음 가격이 단품 두 개 합계보다 높아 비교에서 제외했습니다.",
+    "store": "",
+    "notes": "공구 안내의 기준가와 할인율이 서로 맞지 않아 비교가와 절약액은 표시하지 않습니다. 로션만 선택해도 기본 배송비는 무료입니다.",
     "lines": [
       [
         1,
         69000,
-        0,
-        165000,
         0
       ],
       [
@@ -179,8 +247,9 @@ const rc=make({
         0
       ]
     ],
-    "checked": "2026-12-20T17:31:00+09:00",
-    "help": "https://kskinny.co.kr/board/faq/list2.html"
+    "checked": "2026-12-21T10:22:00+09:00",
+    "help": "https://kskinny.co.kr/board/faq/list2.html",
+    "announcement": "https://ecimg.cafe24img.com/pg376b23476244059/kskinny/web/upload/NNEditor/20261211/KakaoTalk_20261211_125947455_01.png"
   },
   "p3_1": {
     "key": "hongmerry__:247321",

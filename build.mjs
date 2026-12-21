@@ -48,7 +48,13 @@ for (const [picture,p] of Object.entries(Offers.catalog)){
  const match={ig,id,title:r.title,start:p.start,end:p.end};
  assert.equal(Offers.lookup(match,v,Date.parse(p.checked)),p);assert.equal(Offers.lookup(match,v,Date.parse(p.end)),null);
  assert.equal(Offers.lookup({...match,manual:true},v,Date.parse(p.checked)),null);
- for(const url of [p.source,p.regular,p.help,...(p.proof||[]),...Object.values(p.perLink||{})].filter(Boolean))assert.ok(approvedLink(url));
+ if(p.saleEnd)assert.ok(C.validTime(p.saleEnd)&&Date.parse(p.checked)<Date.parse(p.saleEnd)&&Date.parse(p.saleEnd)<=Date.parse(p.end));
+ const item=Offers.calendarEvent(match);assert.equal(item.end,Offers.closing(p));
+ const when=Date.parse(p.checked),rec=Offers.recommend(item,v,when);
+ assert.equal(!!rec,!!p.pick);assert.equal(Offers.recommend(item,v,when-1),null);assert.equal(Offers.recommend(item,v,Offers.expiry(p)),null);
+ assert.equal(Offers.recommend({...item,manual:true},v,when),null);assert.equal(Offers.recommend({...item,id:id+'0'},v,when),null);
+ if(p.pick){assert.ok(p.pick.detail.trim()&&rec.delta>=5000&&rec.rate>=10&&rec.r.q===1&&rec.r.ref.same&&p.pick.matched===true&&p.pick.inStock===true);assert.deepEqual(p.pick.one,p.lines[0]);}
+ for(const url of [p.source,p.regular,p.help,p.announcement,...(p.proof||[]),...Object.values(p.perLink||{})].filter(Boolean))assert.ok(approvedLink(url));
  assert.ok(approvedLink(p.source)&&p.lines?.length&&new Set(p.lines.map(a=>a[0])).size===p.lines.length);
  p.lines.forEach((row,i)=>{const [q,a,s]=row;assert.ok([3,5].includes(row.length)&&Number.isSafeInteger(q)&&q>0&&Number.isSafeInteger(a)&&a>0&&Number.isSafeInteger(s)&&s>=0);
  const val=Offers.breakdown(p,i);assert.ok(row.length===3?!val.ref:val.ref&&approvedLink(val.url)&&!p.unconfirmed)})
